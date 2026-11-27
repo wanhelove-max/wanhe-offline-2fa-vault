@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WANHE Offline 2FA Vault · 纯本地离线 2FA 取码与卡密拆解工具</title>
+  <meta name="description" content="WANHE AI 开源工具：零依赖纯浏览器离线运行的 RFC 6238 2FA 动态验证码生成器与账号卡密字段一键拆解工具，绝不上传任何密钥。" />
+  <style>
+    :root { --bg:#faf9f6; --card:#ffffff; --ink:#111111; --muted:#666666; --line:#e6e4de; --accent:#059669; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); padding:2rem 1rem 3rem; line-height:1.5; }
+    .wrap { max-width:900px; margin:0 auto; }
+    .pill { display:inline-flex; align-items:center; gap:.45rem; border:1px solid var(--line); background:#fff; border-radius:999px; padding:.28rem .8rem; font-size:.75rem; color:var(--muted); margin-bottom:.9rem; }
+    .dot { width:7px; height:7px; border-radius:999px; background:var(--accent); }
+    h1 { font-size:1.9rem; margin:0 0 .45rem; letter-spacing:-.025em; }
+    p.sub { color:var(--muted); font-size:.92rem; margin:0 0 1.6rem; }
+    .grid { display:grid; gap:1.1rem; grid-template-columns:1fr; }
+    @media (min-width:768px) { .grid { grid-template-columns:1.35fr 1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:1.35rem; box-shadow:0 2px 10px rgba(0,0,0,.02); }
+    textarea, input { width:100%; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.86rem; padding:.78rem; border:1px solid var(--line); border-radius:12px; background:#f8f8f6; color:var(--ink); outline:none; }
+    textarea:focus, input:focus { border-color:#111; background:#fff; }
+    .code-box { background:#111111; color:#ffffff; border-radius:16px; padding:1.5rem 1.25rem; text-align:center; margin-top:1rem; }
+    .code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:2.45rem; font-weight:700; letter-spacing:.2em; color:#34d399; font-variant-numeric:tabular-nums; }
+    .bar { height:6px; background:#2b2b2b; border-radius:99px; overflow:hidden; margin:1rem 0 .8rem; }
+    .bar > div { height:100%; background:#34d399; width:0%; transition:width .3s linear; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:.75rem; border:1px solid var(--line); border-radius:12px; padding:.68rem .85rem; margin-top:.6rem; background:#fcfcfb; }
+    .lbl { font-size:.72rem; color:var(--muted); }
+    .val { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85rem; word-break:break-all; margin-top:2px; }
+    button { cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); padding:.38rem .85rem; border-radius:999px; font-size:.76rem; font-weight:600; transition:all .15s; white-space:nowrap; }
+    button:hover { border-color:#111; }
+    button.dark { background:#fff; color:#111; border-color:#fff; }
+    .empty { border:1px dashed var(--line); border-radius:12px; padding:1.5rem 1rem; text-align:center; color:var(--muted); font-size:.8rem; margin-top:.75rem; }
+    .note { margin-top:1rem; font-size:.76rem; color:var(--muted); }
+    footer { margin-top:2.2rem; padding-top:1.2rem; border-top:1px solid var(--line); font-size:.78rem; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:.75rem; }
+    footer a { color:var(--ink); text-decoration:none; border-bottom:1px solid #d4d4ce; }
+    footer a:hover { border-bottom-color:#111; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="pill"><span class="dot"></span>100% 浏览器本地离线计算 · RFC 6238 · 零网络请求</div>
+    <h1>WANHE Offline 2FA & 卡密拆解器</h1>
+    <p class="sub">粘贴多段式账号卡密自动拆出独立字段防止输错，并自动提取 Base32 2FA 密钥实时生成 6 位动态验证码。</p>
+
+    <div class="grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem;">
+          <strong>1. 卡密字段一键拆解</strong>
+          <div style="display:flex;gap:.4rem;">
+            <button type="button" id="demo">填入示例</button>
+            <button type="button" id="clear">清空</button>
+          </div>
+        </div>
+        <textarea id="cred" rows="3" placeholder="示例：creator_vip@gmail.com----Wanhe@2026----backup@mail.com----JBSWY3DPEHPK3PXP"></textarea>
+        <div id="list"><div class="empty">粘贴后自动拆分账号、密码、辅助邮箱并识别 2FA 密钥</div></div>
+      </div>
+
+      <div class="card">
+        <strong>2. 实时 2FA 动态验证码</strong>
+        <input id="sec" style="margin-top:.65rem;text-transform:uppercase" placeholder="输入或由左侧自动识别 Base32 密钥" />
+        <div class="code-box">
+          <div style="font-size:.72rem;color:#a3a3a3;margin-bottom:.35rem;">实时 6 位动态码</div>
+          <div class="code" id="code">------</div>
+          <div class="bar"><div id="bar"></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#bdbdbd">
+            <span id="rem">等待输入有效密钥</span>
+            <button type="button" class="dark" id="copyCode" disabled>复制验证码</button>
+          </div>
+        </div>
+        <div class="note">提示：TOTP 算法强依赖 UTC 时间。如提示验证码无效，请先同步设备系统网络时间并等新 30 秒周期开头提交。</div>
+      </div>
+    </div>
+
+    <footer>
+      <span>开源项目（MIT）· 由 <a href="http://18.116.36.90/" target="_blank" rel="noopener">WANHE AI</a> 维护</span>
+      <span>
+        <a href="https://github.com/wanhelove-max/wanhe-offline-2fa-vault" target="_blank" rel="noopener">GitHub 源码</a> ·
+        <a href="http://18.116.36.90/troubleshoot/totp-2fa-code-invalid/" target="_blank" rel="noopener">2FA 无效排查</a> ·
+        <a href="https://github.com/wanhelove-max/wanhe-ai-subscription-guide" target="_blank" rel="noopener">AI 订阅避坑指南</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      function base32ToBytes(input) {
+        const cleaned = input.toUpperCase().replace(/[^A-Z2-7]/g, "");
+        if (!cleaned.length) return null;
+        let bits = 0, value = 0;
+        const out = [];
+        for (let i = 0; i < cleaned.length; i++) {
+          const idx = ALPHABET.indexOf(cleaned[i]);
+          if (idx === -1) return null;
+          value = (value << 5) | idx;
+          bits += 5;
+          if (bits >= 8) {
+            out.push((value >>> (bits - 8)) & 0xff);
+            bits -= 8;
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      function sha1(bytes) {
+        const ml = bytes.length * 8;
+        const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+        const data = new Uint8Array(paddedLen);
+        data.set(bytes);
+        data[bytes.length] = 0x80;
+        const view = new DataView(data.buffer);
+        view.setUint32(paddedLen - 8, Math.floor(ml / 0x100000000), false);
+        view.setUint32(paddedLen - 4, ml >>> 0, false);
+
+        let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+        const w = new Uint32Array(80);
+        for (let offset = 0; offset < paddedLen; offset += 64) {
+          for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4, false);
+          for (let i = 16; i < 80; i++) {
+            const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+            w[i] = ((v << 1) | (v >>> 31)) >>> 0;
+          }
+          let a = h0, b = h1, c = h2, d = h3, e = h4;
+          for (let i = 0; i < 80; i++) {
+            let f, k;
+            if (i < 20) { f = (b & c) | (~b & d); k = 0x5a827999; }
+            else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+            else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+            else { f = b ^ c ^ d; k = 0xca62c1d6; }
+            const temp = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + w[i]) >>> 0;
+            e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = temp;
+          }
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+        }
+        const out = new Uint8Array(20);
+        const ov = new DataView(out.buffer);
+        ov.setUint32(0, h0, false); ov.setUint32(4, h1, false); ov.setUint32(8, h2, false);
+        ov.setUint32(12, h3, false); ov.setUint32(16, h4, false);
+        return out;
+      }
+
+      function hmacSha1(keyBytes, msgBytes) {
+        let key = keyBytes.length > 64 ? sha1(keyBytes) : keyBytes;
+        const oPad = new Uint8Array(64).fill(0x5c);
+        const iPad = new Uint8Array(64).fill(0x36);
+        for (let i = 0; i < key.length; i++) { oPad[i] ^= key[i]; iPad[i] ^= key[i]; }
+        const inner = new Uint8Array(64 + msgBytes.length);
+        inner.set(iPad); inner.set(msgBytes, 64);
+        const innerHash = sha1(inner);
+        const outer = new Uint8Array(64 + 20);
+        outer.set(oPad); outer.set(innerHash, 64);
+        return sha1(outer);
+      }
+
+      function generateTotp(secret) {
+        const key = base32ToBytes(secret);
+        if (!key || key.length < 5) return "";
+        const counter = Math.floor(Date.now() / 1000 / 30);
+        const buf = new Uint8Array(8);
+        const view = new DataView(buf.buffer);
+        view.setUint32(0, Math.floor(counter / 0x100000000), false);
+        view.setUint32(4, counter >>> 0, false);
+        const hash = hmacSha1(key, buf);
+        const offset = hash[hash.length - 1] & 0x0f;
+        const bin = ((hash[offset] & 0x7f) << 24) | ((hash[offset + 1] & 0xff) << 16) | ((hash[offset + 2] & 0xff) << 8) | (hash[offset + 3] & 0xff);
+        return String(bin % 1000000).padStart(6, "0");
+      }
+
+      function isLikelyTotp(s) {
+        const clean = s.replace(/\s+/g, "").toUpperCase();
+        return clean.length >= 16 && clean.length <= 64 && /^[A-Z2-7]+=*$/.test(clean);
+      }
+
+      function guessLabel(part, idx) {
+        if (idx === 0) return EMAIL_RE.test(part) ? "登录账号 / 邮箱" : "登录账号 / 用户名";
+        if (idx === 1) return "登录密码";
+        if (isLikelyTotp(part)) return "2FA 密钥（已自动联动右侧）";
+        if (EMAIL_RE.test(part)) return "辅助邮箱";
+        return "附加字段 #" + (idx + 1);
+      }
+
+      const credEl = document.getElementById("cred");
+      const listEl = document.getElementById("list");
+      const secEl = document.getElementById("sec");
+      const codeEl = document.getElementById("code");
+      const barEl = document.getElementById("bar");
+      const remEl = document.getElementById("rem");
+      const copyCodeBtn = document.getElementById("copyCode");
+
+      let currentCode = "";
+
+      function copyText(text, btn) {
+        const done = () => {
+          const orig = btn.textContent;
+          btn.textContent = "已复制";
+          setTimeout(() => (btn.textContent = orig), 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, cb) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch {}
+        document.body.removeChild(ta);
+        cb();
+      }
+
+      function renderCred() {
+        const raw = credEl.value.trim();
+        if (!raw) {
+          listEl.innerHTML = '<div class="empty">粘贴后自动拆分账号、密码、辅助邮箱并识别 2FA 密钥</div>';
+          return;
+        }
+        const parts = raw.split(/\s*(?:----+|---|\||\t)\s*/).map((s) => s.trim()).filter(Boolean);
+        listEl.innerHTML = "";
+        parts.forEach((part, idx) => {
+          if (idx >= 2 && isLikelyTotp(part)) {
+            secEl.value = part.replace(/\s+/g, "").toUpperCase();
+            tick();
+          }
+          const row = document.createElement("div");
+          row.className = "row";
+          const left = document.createElement("div");
+          left.style.minWidth = "0";
+          const lbl = document.createElement("div");
+          lbl.className = "lbl";
+          lbl.textContent = guessLabel(part, idx);
+          const val = document.createElement("div");
+          val.className = "val";
+          val.textContent = part;
+          left.appendChild(lbl);
+          left.appendChild(val);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "复制";
+          btn.onclick = () => copyText(part, btn);
+          row.appendChild(left);
+          row.appendChild(btn);
+          listEl.appendChild(row);
+        });
+      }
+
+      function tick() {
+        const sec = secEl.value.trim();
+        const remain = 30 - (Math.floor(Date.now() / 1000) % 30);
+        const code = sec ? generateTotp(sec) : "";
+        currentCode = code;
+        if (code) {
+          codeEl.textContent = code.slice(0, 3) + " " + code.slice(3);
+          barEl.style.width = ((remain / 30) * 100) + "%";
+          remEl.textContent = remain + " 秒后刷新";
+          copyCodeBtn.disabled = false;
+        } else {
+          codeEl.textContent = "------";
+          barEl.style.width = "0%";
+          remEl.textContent = sec ? "密钥格式有误（需有效 Base32）" : "等待输入有效密钥";
+          copyCodeBtn.disabled = true;
+        }
+      }
+
+      credEl.addEventListener("input", renderCred);
+      secEl.addEventListener("input", tick);
+      copyCodeBtn.addEventListener("click", () => currentCode && copyText(currentCode, copyCodeBtn));
+      document.getElementById("demo").addEventListener("click", () => {
+        credEl.value = "creator_vip@gmail.com----Wanhe@2026----backup_mail@outlook.com----JBSWY3DPEHPK3PXP";
+        renderCred();
+      });
+      document.getElementById("clear").addEventListener("click", () => {
+        credEl.value = "";
+        secEl.value = "";
+        renderCred();
+        tick();
+      });
+
+      setInterval(tick, 500);
+      tick();
+    })();
+  </script>
+</body>
+</html>
