@@ -33,6 +33,6 @@ cd wanhe-offline-2fa-vault
 
 ## Related Resources
 
-- [WANHE AI 官网门户](http://18.116.36.90/)
-- [2FA 六位验证码提示无效排查指南](http://18.116.36.90/troubleshoot/totp-2fa-code-invalid/)
+- [WANHE AI 官网门户](https://ai.wanhe.info/)
+- [2FA 六位验证码提示无效排查指南](https://ai.wanhe.info/troubleshoot/totp-2fa-code-invalid/)
 - [2026 国内 AI 会员订阅与防风控完全指南（GitHub）](https://github.com/wanhelove-max/wanhe-ai-subscription-guide)
